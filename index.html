@@ -186,8 +186,8 @@ const DM=()=>[.6,1,1.4][SV.diff];
 const save=()=>{try{localStorage.setItem('mbe_save',JSON.stringify(SV))}catch(e){}};
 const kl=c=>c.replace(/^Key|^Digit/,'').replace(/^Arrow/,'ARROW ').replace(/Left$/,' L').replace(/Right$/,' R').toUpperCase();
 const SKINS={
- ryder:{name:'OG RYDER',perk:'Starts every run with a chair to swing',cost:0,skin:[.93,.78,.68],hair:[.1,.08,.07],top:[.17,.16,.15,13],pants:[.14,.13,.13,13],shoe:[.06,.05,.05]},
- parker:{name:'CHEF CHOCO',perk:'Throws chocolate sausage plates that make monkeys slip',cost:0,skin:[.87,.62,.5],hair:[.23,.15,.1],top:[.87,.62,.5],pants:[.2,.27,.45,13],shoe:[.3,.19,.12]}};
+ ryder:{name:'OG RYDER',perk:'A chair to swing and 10 gas bombs: the gas chokes monkeys and burns the giants for 2 damage a second',cost:0,skin:[.93,.78,.68],hair:[.1,.08,.07],top:[.17,.16,.15,13],pants:[.14,.13,.13,13],shoe:[.06,.05,.05]},
+ parker:{name:'CHEF CHOCO',perk:'10 chocolate sausages to throw: they splat and knock monkeys flying. Plus sausage plates',cost:0,skin:[.87,.62,.5],hair:[.23,.15,.1],top:[.87,.62,.5],pants:[.2,.27,.45,13],shoe:[.3,.19,.12]}};
 if(!SV.owned.includes('parker'))SV.owned.push('parker');
 let previewSkin=SV.skin,rebind=null;
 
@@ -1269,11 +1269,11 @@ function setPause(on){if(state!=='play'||paused===on)return;paused=on;pauseT=per
   if(on){if(document.exitPointerLock)document.exitPointerLock()}else lockPtr()}
 
 /* ---------------- weapons ---------------- */
-const WEP={knife:{n:'Knife',cd:.38},bat:{n:'Bat',uses:12,cd:.5,r:2.7,arc:.1,st:2.8,pow:11,bd:5},chair:{n:'Chair',uses:8,cd:.75,r:3.2,arc:-.3,st:3.6,pow:15,bd:8},sling:{n:'Slingshot',uses:16,cd:.4},bomb:{n:'Bomb',uses:3,cd:.7}};
-const inv=[],wpk=[],pel=[],booms=[];let cur=0,useT=0,useD=1,danceCd=0;
+const WEP={knife:{n:'Knife',cd:.38},bat:{n:'Bat',uses:12,cd:.5,r:2.7,arc:.1,st:2.8,pow:11,bd:5},chair:{n:'Chair',uses:8,cd:.75,r:3.2,arc:-.3,st:3.6,pow:15,bd:8},sling:{n:'Slingshot',uses:16,cd:.4},bomb:{n:'Bomb',uses:3,cd:.7},saus:{n:'Choco Sausage',uses:10,cd:.45},gas:{n:'Gas Bomb',uses:10,cd:.5}};
+const inv=[],wpk=[],pel=[],booms=[],gases=[],GASR=3.6,GASL=6;let gasAcc=0,cur=0,useT=0,useD=1,danceCd=0;
 const tpv=()=>SV.tp||p.danceT>0,heldId=()=>inv[cur]?inv[cur].id:'';
 function addWep(id,n){const w=inv.find(w=>w.id===id);if(w)w.n+=n;else{inv.push({id,n});cur=inv.length-1}}
-function resetWeps(){inv.length=wpk.length=pel.length=booms.length=0;cur=0;useT=0;danceCd=0;p.danceT=0;for(const [id,x,z] of LV.weps||[])wpk.push({id,x,z});if(!LV.bus&&!choco())addWep('chair',3);if(SV.up.bat&&!LV.bus)addWep('bat',4+4*SV.up.bat)}
+function resetWeps(){inv.length=wpk.length=pel.length=booms.length=gases.length=0;gasAcc=0;cur=0;useT=0;danceCd=0;p.danceT=0;for(const [id,x,z] of LV.weps||[])wpk.push({id,x,z});if(!LV.bus&&!choco())addWep('chair',3);if(SV.up.bat&&!LV.bus)addWep('bat',4+4*SV.up.bat);if(!LV.bus&&choco())addWep('saus',WEP.saus.uses);if(!LV.bus&&SV.skin==='ryder')addWep('gas',WEP.gas.uses)}
 function swapW(d){if(inv.length)cur=(cur+d+inv.length)%inv.length}
 function useUp(w){w.n--;if(w.n<=0){inv.splice(inv.indexOf(w),1);cur=clamp(cur,0,Math.max(0,inv.length-1));toast(WEP[w.id].n.toUpperCase()+(w.id==='bat'||w.id==='chair'?' BROKE!':' EMPTY'))}}
 function knock(m,dx,dz,pow,t){if(m.space!=='world')return;if(m.st==='dazed'||m.st==='waking'){m.st='chase';seenT=0}m.stun=t*(m.type==='brute'||m.sc>1.4?.6:1);m.danceT=0;m.wind=m.leap=m.aim=0;m.kx=dx*pow;m.kz=dz*pow;m.vy=pow*.45;m.y+=.05;m.vx=m.vz=0;m.hopT=0;
@@ -1287,7 +1287,7 @@ function cutHeal(n){boss.cap=Math.max(40,boss.cap-n);boss.hp=Math.max(1,boss.hp-
 function attack(){if(state!=='play'||paused||LV.bus||p.danceT>0)return;const w=inv[cur];if(!w||p.ride){throwBanana();return}
   if(w.id==='knife'){if(stabT<=0)stab();return}if(useT>0)return;const W=WEP[w.id];useT=useD=W.cd;A.thr();
   const cy=Math.cos(p.pitch),fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);
-  if(w.id==='sling'||w.id==='bomb'){const e=eyePos(),b=w.id==='bomb',v=b?13:36;pel.push({b,x:e[0]+fx*.4,y:e[1]-.1,z:e[2]+fz*.4,vx:fx*cy*v+(b?p.vx:0),vy:Math.sin(p.pitch)*v+(b?4.5:.6),vz:fz*cy*v+(b?p.vz:0),t:0});useUp(w);return}
+  if(w.id==='sling'||w.id==='bomb'||w.id==='saus'||w.id==='gas'){const e=eyePos(),b=w.id!=='sling',v=w.id==='saus'?18:w.id==='gas'?15:b?13:36;pel.push({b,k:w.id,x:e[0]+fx*.4,y:e[1]-.1,z:e[2]+fz*.4,vx:fx*cy*v+(b?p.vx:0),vy:Math.sin(p.pitch)*v+(b?4.5:.6),vz:fz*cy*v+(b?p.vz:0),t:0});useUp(w);return}
   let hit=false;for(const m of monkeys){if(m.space!=='world')continue;const dx=m.x-p.x,dz=m.z-p.z,d=Math.hypot(dx,dz)||1;if(d>W.r||Math.abs(m.y-p.y)>2||(fx*dx+fz*dz)/d<W.arc)continue;knock(m,dx/d,dz/d,W.pow,W.st);hit=true}
   if(hitGiants(p.x+fx*1.9,p.z+fz*1.9,2.4,W.bd,false))hit=true;
   if(hit){trick(10);shake=Math.max(shake,.3);A.kick();if(!boss.on)toast(['BONK!','HOME RUN!','SMACK!'][Math.random()*3|0]);useUp(w)}}
@@ -1301,8 +1301,16 @@ function updWeps(dt){useT=Math.max(0,useT-dt);danceCd=Math.max(0,danceCd-dt);
       for(const m of monkeys)if(m.space==='world'&&Math.hypot(m.x-q.x,m.z-q.z)<.75*(m.sc||1)+.15&&q.y>m.y-.2&&q.y<m.y+1.5*(m.sc||1)){done=true;if(!q.b){const l=Math.hypot(q.vx,q.vz)||1;knock(m,q.vx/l,q.vz/l,6,2.4);A.kick();toast('NICE SHOT!')}break}
       if(!done&&boss.on&&q.y<6.2)for(const g of[boss,pal])if((g===boss||pal.on)&&Math.hypot(g.x-q.x,g.z-q.z)<1.3){done=true;if(!q.b){hitGiants(q.x,q.z,1.5,3,true);A.kick()}break}
       if(!done&&(q.y<hAt(q.x,q.z)+.1||q.t>4))done=true}
-    if(done){if(q.b)boom(q.x,Math.max(q.y,hAt(q.x,q.z)),q.z);else for(let k=0;k<4;k++)spawn(q.x,q.y,q.z,(Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3,.5,.08,[.6,.6,.6],9);pel.splice(i,1)}}
-  for(let i=booms.length-1;i>=0;i--){booms[i].t+=dt;if(booms[i].t>.5)booms.splice(i,1)}}
+    if(done){const g=hAt(q.x,q.z);if(q.k==='saus'){splat(q.x,Math.max(q.y-.3,g),q.z);hitGiants(q.x,q.z,2.2,4,true)}else if(q.k==='gas')gasAt(q.x,g,q.z);else if(q.b)boom(q.x,Math.max(q.y,hAt(q.x,q.z)),q.z);else for(let k=0;k<4;k++)spawn(q.x,q.y,q.z,(Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3,.5,.08,[.6,.6,.6],9);pel.splice(i,1)}}
+  for(let i=booms.length-1;i>=0;i--){booms[i].t+=dt;if(booms[i].t>.5)booms.splice(i,1)}
+  // gas clouds: monkeys inside choke on the spot, a giant inside loses 2 health a second (clouds do not stack)
+  let bg=false;const b=boss;for(let i=gases.length-1;i>=0;i--){const g=gases[i];g.t+=dt;if(g.t>GASL){gases.splice(i,1);continue}
+    for(const m of monkeys)if(m.space==='world'&&m.st==='chase'&&Math.hypot(m.x-g.x,m.z-g.z)<GASR&&Math.abs(m.y-g.y)<3){m.stun=Math.max(m.stun,.8);m.wind=m.leap=m.aim=0}
+    if(!b.on)continue;
+    if(pal.on&&pal.st!=='dead'&&pal.st!=='stun'&&b.st!=='dance'&&Math.hypot(pal.x-g.x,pal.z-g.z)<GASR+.8){pal.st='stun';pal.t=4;pal.flinch=.3;toast('RYDER IS CHOKING ON THE GAS!')}
+    if(b.st!=='dead'&&b.st!=='fall'&&b.st!=='dance'&&Math.hypot(b.x-g.x,b.z-g.z)<GASR+.8)bg=true}
+  if(bg){gasAcc+=2*dt;if(gasAcc>=1){gasAcc-=1;hurtBoss(1,'GASSED!  -1')}}}
+function gasAt(x,y,z){gases.push({x,y,z,t:0});A.kick();noise(.7,.3,'highpass',1800,500);shake=Math.max(shake,.15);for(let i=0;i<10;i++)spawn(x,y+.3,z,(Math.random()-.5)*6,1+Math.random()*3,(Math.random()-.5)*6,.7,.12,[.45,.8,.25],6)}
 // chair dance: monkeys that can see you have to copy it
 function danceNow(){if(p.inBus||p.ride||!p.ground||danceCd>0||p.danceT>0)return;p.danceT=4;danceCd=16;p.crouch=false;p.vx=p.vz=0;let n=0;
   for(const m of monkeys)if(m.space==='world'&&m.st==='chase'&&Math.hypot(m.x-p.x,m.z-p.z)<15){m.danceT=5+Math.random();m.stun=0;m.wind=m.leap=0;n++}
@@ -1653,7 +1661,10 @@ const mBat=mk2(b=>{const W=[.8,.6,.36,5];b.path([[0,-.06,0],[0,.22,0],[0,.5,0],[
 const mSling=mk2(b=>{const W=[.5,.32,.18,5],R=[.75,.12,.1,15];b.tube([0,-.2,0],[0,.04,0],.022,.026,10,W,0,true);for(const s of[-1,1]){b.path([[0,.03,0],[s*.06,.1,0],[s*.085,.22,0]],[.025,.021,.018],10,W);b.tube([s*.085,.2,0],[s*.02,.19,.16],.007,.007,6,R)}b.box(0,.19,.165,.06,.035,.02,[.2,.14,.1,15])});
 const mBomb=mk2(b=>{for(let i=0;i<5;i++){const a=i*1.257,P=[],R=[];for(let j=0;j<=6;j++){const t=j/6-.5;P.push([Math.cos(a)*(.085-.1*t*t),t*.36,Math.sin(a)*(.085-.1*t*t)]);R.push([.012,.032,.04,.042,.04,.032,.014][j])}b.path(P,R,8,[.97,.8,.17])}b.tube([0,-.04,0],[0,.04,0],.135,.135,16,[.8,.12,.1,8]);b.path([[0,.14,0],[.02,.22,0],[.06,.26,.01]],[.01,.009,.008],6,[.2,.2,.2,13]);b.ball(.06,.265,.01,.02,.02,.02,[1,.6,.15],1,8,6)});
 const mRoll=mk2(b=>{const H=[.9,.74,.4,10];b.tube([-.95,0,0],[.95,0,0],.98,.98,26,H,0,true);for(const s of[-.5,.5])b.tube([s-.03,0,0],[s+.03,0,0],1,1,26,[.55,.3,.16,13]);for(const s of[-1,1])for(const q of[.3,.6,.85])b.tube([s*.95,0,0],[s*(.955+.02*(1-q)),0,0],q,q*.94,20,[.8*q+.15,.64*q+.1,.35*q,10],0,true)});
-const WM={bat:mBat,sling:mSling,bomb:mBomb,chair:null,knife:null};
+const mSaus=mk2(b=>{const P=[],Q=[],C=[.13,.05,.022,6];for(let i=0;i<=12;i++){const u=i/6-1;P.push([u*.24,-u*u*.07+.03,0]);Q.push(.07*Math.sqrt(Math.max(.03,1-Math.abs(u)**5)))}b.path(P,Q,10,C);
+  for(const u of[-.55,-.2,.2,.55])b.path([[u*.24-.02,-u*u*.07+.095,-.035],[u*.24+.02,-u*u*.07+.102,.035]],[.008,.008],5,[.36,.18,.09])});
+const mGas=mk2(b=>{b.tube([0,-.14,0],[0,.12,0],.075,.075,14,[.2,.42,.16,8],0,true);b.tube([0,-.03,0],[0,.03,0],.079,.079,14,[.95,.85,.2,8]);b.ball(0,.13,0,.07,.05,.07,[.2,.42,.16,8],0,12,6);b.tube([0,.16,0],[0,.22,0],.03,.03,8,[.25,.25,.27,13],0,true)});
+const WM={bat:mBat,sling:mSling,bomb:mBomb,saus:mSaus,gas:mGas,chair:null,knife:null};
 const mBurger=mk2(b=>{const B2=[.86,.6,.28];b.ball(0,.1,0,.17,.1,.17,B2,0,20,10,d=>d[1]<0?.55:1);b.tube([0,.05,0],[0,.085,0],.168,.168,20,[.36,.2,.12,3],0,true);b.tube([0,.083,0],[0,.095,0],.185,.18,12,[.45,.66,.2],0,true);b.box(0,.1,0,.25,.012,.25,[1,.75,.2]);b.tube([0,0,0],[0,.05,0],.15,.168,20,B2,0,true);for(let i=0;i<16;i++){const a=i*2.4,r=.02+i*.0065;b.ball(Math.cos(a)*r,.2-r*r*3.2,Math.sin(a)*r,.009,.005,.006,[.98,.92,.75],0,6,4)}});
 
 const CR=[[-.45,.4,0],[.45,.4,0],[0,1.2,0]],CF=[[2.6,.4,1],[.2,.4,-.6],[-1.9,.4,.5]];
@@ -1698,9 +1709,9 @@ function drawMoving(rt){
       if(h==='bat'){mTrans(T2,.36-k*.35,-.36+k*.1,-.62-k*.2);mRotZ(T2,k*1.3-.12);mRotX(T2,-.45-k*.75)}
       else if(h==='chair'){mTrans(T2,.42-k*.35,-.62+k*.2,-.95-k*.25);mRotY(T2,-.5+k*1.6);mRotX(T2,-.25-k*.5);mScale(T2,.62,.62,.62)}
       else if(h==='sling'){mTrans(T2,.2,-.2,-.5+k*.06);mRotY(T2,-.12)}
-      else{mTrans(T2,.28,-.26+k*.25,-.55-k*.3);mRotX(T2,-k*1.2);mScale(T2,.8,.8,.8)}
+      else{mTrans(T2,.28,-.26+k*.25,-.55-k*.3);mRotX(T2,-k*1.2);const z=h==='saus'?.6:h==='gas'?.62:.8;mScale(T2,z,z,z);if(h==='saus')mRotY(T2,.6)}
       drawMesh(WM[h],T2)}
-    for(const q of pel){mIdent(T2);mTrans(T2,q.x,q.y,q.z);if(q.b){mRotX(T2,q.t*9);drawMesh(mBomb,T2);halo(q.x,q.y,q.z,1,[.5,.25,.05])}else dbox(T2,.09,.09,.09,[.6,.6,.62,3])}
+    for(const q of pel){mIdent(T2);mTrans(T2,q.x,q.y,q.z);if(q.b){mRotX(T2,q.t*9);if(q.k==='saus')mScale(T2,1.7,1.7,1.7);drawMesh(WM[q.k],T2);halo(q.x,q.y,q.z,1,q.k==='saus'?[.2,.1,.03]:q.k==='gas'?[.12,.4,.08]:[.5,.25,.05])}else dbox(T2,.09,.09,.09,[.6,.6,.62,3])}
     for(const b of booms){const u=b.t/.5;halo(b.x,b.y+1,b.z,5+u*9,[1.4*(1-u),.8*(1-u),.2*(1-u)]);ring(b.x,b.y+.1,b.z,1+u*5,[1,.8,.2,2])}}
   if(LV.bus)for(const q of burgers){mIdent(T2);mTrans(T2,q.x,.9,q.z);mRotY(T2,time*1.6);mScale(T2,4,4,4);drawMesh(mBurger,T2);ring(q.x,.05,q.z,1.4,[.3,1,.4,1])}
   // boss level: knife and giants
@@ -1796,6 +1807,7 @@ function render(){
   const spr=(x,y,z,s)=>{mCopy(T1,C);T1[12]=x;T1[13]=y;T1[14]=z;mScale(T1,s,s,s);gl.uniformMatrix4fv(U.uM,false,T1);gl.drawArrays(gl.TRIANGLES,0,6)};
   for(const [x,y,z,r,c] of fxR){mIdent(T1);mTrans(T1,x,y,z);mRotX(T1,-Math.PI/2);mScale(T1,r*2,r*2,1);gl.uniformMatrix4fv(U.uM,false,T1);gl.uniform4fv(U.uCol,c);gl.drawArrays(gl.TRIANGLES,0,6)}
   const pl=Math.pow(clamp((LK.aS[1]+LK.sun[1]*.3)*LK.exp,.03,1),.4545);for(const q of parts)if(q.g===3){const k=1-q.t/q.life;gl.uniform4f(U.uCol,.72*pl,.63*pl,.52*pl,.01+.2*k*Math.min(1,q.t*6));spr(q.x,q.y+.3,q.z,q.size*(4+q.t*7))}
+  for(const g of gases){const a=Math.min(1,g.t*2.5,(GASL-g.t)*1.2);gl.uniform4f(U.uCol,.4*pl,.72*pl,.2*pl,.3*a);for(let i=0;i<7;i++){const w=i*.9+g.t*.35,r=i?GASR*.55:0;spr(g.x+Math.cos(w)*r,g.y+1+Math.sin(i*2.1+g.t)*.35,g.z+Math.sin(w)*r,3.4+Math.sin(g.t*1.3+i)*.4)}}
   gl.blendFunc(gl.ONE,gl.ONE);const hk=LK.exp>1.1?1:.45;for(const l of[fxH,halos])for(const [x,y,z,s,c] of l)if(Math.abs(z-cz)<far){gl.uniform4f(U.uCol,c[0]*hk,c[1]*hk,c[2]*hk,0);spr(x,y,z,s)}
   gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.CULL_FACE);U=UM;
 }
@@ -1816,7 +1828,7 @@ function frame(now){requestAnimationFrame(frame);const want=pace(now),n=Math.max
 SV.unl=clamp(SV.unl|0,0,LEVELS.length-1);SV.lvl=clamp(SV.lvl|0,0,maxLvl());if(!SV.bests)SV.bests={};
 for(const i in SV.bests)SV.unl=Math.max(SV.unl,Math.min(+i+1,LEVELS.length-1));
 buildLevel(SV.lvl);resetGame();setState('menu');requestAnimationFrame(frame);try{if(sessionStorage.getItem('mbe_set')){sessionStorage.removeItem('mbe_set');openSet()}}catch(e){}
-if(TEST)window.G={get rush(){return rush},set rush(v){rush=v},get rushT(){return rushT},get calm(){return calm},set calm(v){calm=v},get paused(){return paused},setPause,golds,rolls,trick,hAt,get world(){return world},get rscale(){return rscale},boss,pal,balls,drv,inv,wpk,pel,attack,danceNow,addWep,openSet,closeSet,knife,stab,waves,chairs,burgers,get php(){return php},set php(v){php=v},get scareAt(){return scareAt},get scareOn(){return scareOn},LEVELS,buildLevel,setLevel,builds,doors,vehicles,bushes,GAS,get st(){return st},get alert(){return alert},get hunting(){return hunting},get LV(){return LV},resetGame,SV,SKINS,save,buildLobby,lobbyTab,goLobby,p,monkeys,door,keys,cam,bus,get state(){return state},get wake(){return wake},set wake(v){wake=v},get grabs(){return grabs},get bananas(){return bananas},set bananas(v){bananas=v},
+if(TEST)window.G={get rush(){return rush},set rush(v){rush=v},get rushT(){return rushT},get calm(){return calm},set calm(v){calm=v},get paused(){return paused},setPause,golds,rolls,trick,hAt,get world(){return world},get rscale(){return rscale},boss,pal,balls,drv,inv,wpk,pel,gases,attack,danceNow,addWep,openSet,closeSet,knife,stab,waves,chairs,burgers,get php(){return php},set php(v){php=v},get scareAt(){return scareAt},get scareOn(){return scareOn},LEVELS,buildLevel,setLevel,builds,doors,vehicles,bushes,GAS,get st(){return st},get alert(){return alert},get hunting(){return hunting},get LV(){return LV},resetGame,SV,SKINS,save,buildLobby,lobbyTab,goLobby,p,monkeys,door,keys,cam,bus,get state(){return state},get wake(){return wake},set wake(v){wake=v},get grabs(){return grabs},get bananas(){return bananas},set bananas(v){bananas=v},
   startReplay,startPlay,setState,press,interact,throwBanana,step(dt,n){for(let i=0;i<(n||1);i++)update(dt);render()},hAt,lures,crates,picks,parts,nuts,coinsW,sodas,get runCoins(){return runCoins}};
 </script>
 </body>
